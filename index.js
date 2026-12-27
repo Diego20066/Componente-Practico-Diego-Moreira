@@ -9,6 +9,15 @@ function calcularCargas() {
   const d13 = parseFloat(document.getElementById("d13").value);
   const d23 = parseFloat(document.getElementById("d23").value);
 
+  if ([q1, q2, q3, d12, d13, d23].some(isNaN) || d12 <= 0 || d13 <= 0 || d23 <= 0) {
+    alert("Ingresa las tres cargas y distancias mayores que cero.");
+    return;
+  }
+  if (d12 + d13 < d23 || d12 + d23 < d13 || d13 + d23 < d12) {
+    alert("Esas distancias no forman un triángulo.");
+    return;
+  }
+
   const k = 8.9875e9;
   const q1_si = q1 * u1;
   const q2_si = q2 * u2;
@@ -31,7 +40,7 @@ function calcularCargas() {
   const angulo12 = Math.PI - angulo13 - (Math.PI - angulo23); // en q3
 
   const ang13_deg = (angulo13 * 180 / Math.PI).toFixed(1);
-  const ang23_deg = (angulo23 * 180 / Math.PI).toFixed(1);
+  const ang23_deg = ((Math.PI - angulo23) * 180 / Math.PI).toFixed(1); // ángulo interno en q2
   const ang12_deg = (angulo12 * 180 / Math.PI).toFixed(1);
 
   const f13x = signo13 * f13 * Math.cos(angulo13);
@@ -89,11 +98,23 @@ function calcularCargas() {
   canvas.height = 600;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const scale = 100;
-  const center = { x: canvas.width / 2, y: canvas.height / 2 };
-  const posQ1 = { x: center.x - d12 * scale / 2, y: center.y + 100 };
-  const posQ2 = { x: center.x + d12 * scale / 2, y: center.y + 100 };
-  const posQ3 = { x: center.x, y: center.y - 150 };
+  // Triángulo real: q1 en el origen, q2 sobre el eje X y q3 según el ángulo en q1
+  const q3x = d13 * Math.cos(angulo13);
+  const q3y = d13 * Math.sin(angulo13);
+  const minX = Math.min(0, q3x);
+  const maxX = Math.max(d12, q3x);
+  const margen = 80;
+  const scale = Math.min(
+    (canvas.width - 2 * margen) / (maxX - minX),
+    (canvas.height - 2 * margen) / (q3y || 1e-9)
+  );
+  const aPixel = (x, y) => ({
+    x: canvas.width / 2 + (x - (minX + maxX) / 2) * scale,
+    y: canvas.height / 2 - (y - q3y / 2) * scale
+  });
+  const posQ1 = aPixel(0, 0);
+  const posQ2 = aPixel(d12, 0);
+  const posQ3 = aPixel(q3x, q3y);
 
   function drawCharge(pos, label, value, color) {
     ctx.beginPath();
